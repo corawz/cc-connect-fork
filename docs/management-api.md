@@ -494,6 +494,7 @@ Lists sessions for a project with summary info including the last message previe
 | `last_message` | object  | Preview of the last message (role, content truncated to 200 chars, timestamp). `null` if no history. |
 | `user_name`    | string  | Display name of the user (from platform metadata)                 |
 | `chat_name`    | string  | Name of the chat/channel (from platform metadata)                 |
+| `group`        | string  | Label set with the `/group` chat command. Omitted when the session is not in a group. Also returned by the session detail endpoint. |
 | `active_keys`  | object  | Map of session keys with active agent connections → platform name |
 
 ---

@@ -108,6 +108,8 @@
     "offline": "오프라인",
     "justNow": "방금 전",
     "allProjects": "모든 프로젝트",
+    "allGroups": "모든 그룹",
+    "ungrouped": "그룹 없음",
     "chat": "채팅",
     "enterSession": "세션 열기",
     "bridgeConnected": "연결됨",

@@ -12,6 +12,11 @@ interface FlatSession extends Session {
   _project: string;
 }
 
+// Select value for sessions without a /group label. Group labels come from
+// chat input, so use a value a label cannot be (labels are never empty).
+const UNGROUPED = '';
+const ALL_GROUPS = '\u0000all';
+
 function timeAgo(iso: string, t: (k: string) => string): string {
   if (!iso) return '';
   const diff = Date.now() - new Date(iso).getTime();
@@ -29,6 +34,7 @@ export default function SessionList() {
   const [allData, setAllData] = useState<{ project: string; sessions: Session[] }[]>([]);
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [selectedProject, setSelectedProject] = useState<string>('');
+  const [selectedGroup, setSelectedGroup] = useState<string>(ALL_GROUPS);
   const [loading, setLoading] = useState(true);
 
   const fetchData = useCallback(async () => {
@@ -59,7 +65,7 @@ export default function SessionList() {
     return () => window.removeEventListener('cc:refresh', handler);
   }, [fetchData]);
 
-  const filtered = useMemo<FlatSession[]>(() => {
+  const inProject = useMemo<FlatSession[]>(() => {
     const src = selectedProject
       ? allData.filter((d) => d.project === selectedProject)
       : allData;
@@ -67,6 +73,16 @@ export default function SessionList() {
       .flatMap((d) => d.sessions.map((s) => ({ ...s, _project: d.project })))
       .sort((a, b) => (b.updated_at || b.created_at || '').localeCompare(a.updated_at || a.created_at || ''));
   }, [allData, selectedProject]);
+
+  const groups = useMemo<string[]>(
+    () => [...new Set(inProject.map((s) => s.group).filter((g): g is string => !!g))].sort((a, b) => a.localeCompare(b)),
+    [inProject],
+  );
+
+  const filtered = useMemo<FlatSession[]>(() => {
+    if (selectedGroup === ALL_GROUPS) return inProject;
+    return inProject.filter((s) => (s.group || UNGROUPED) === selectedGroup);
+  }, [inProject, selectedGroup]);
 
   if (loading && allData.length === 0) {
     return <div className="flex items-center justify-center h-64 text-gray-400 animate-pulse">Loading...</div>;
@@ -79,7 +95,10 @@ export default function SessionList() {
         <Filter size={16} className="text-gray-400" />
         <select
           value={selectedProject}
-          onChange={(e) => setSelectedProject(e.target.value)}
+          onChange={(e) => {
+            setSelectedProject(e.target.value);
+            setSelectedGroup(ALL_GROUPS);
+          }}
           className="px-3 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-accent/50"
         >
           <option value="">{t('sessions.allProjects')}</option>
@@ -87,6 +106,19 @@ export default function SessionList() {
             <option key={p.name} value={p.name}>{p.name}</option>
           ))}
         </select>
+        {groups.length > 0 && (
+          <select
+            value={selectedGroup}
+            onChange={(e) => setSelectedGroup(e.target.value)}
+            className="px-3 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-accent/50"
+          >
+            <option value={ALL_GROUPS}>{t('sessions.allGroups')}</option>
+            {groups.map((g) => (
+              <option key={g} value={g}>{g}</option>
+            ))}
+            <option value={UNGROUPED}>{t('sessions.ungrouped')}</option>
+          </select>
+        )}
         <span className="text-xs text-gray-400">
           {filtered.length} {t('nav.sessions').toLowerCase()}
         </span>
@@ -142,6 +174,7 @@ export default function SessionList() {
                 {/* Bottom: badges + count */}
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <Badge>{s._project}</Badge>
+                  {s.group && <Badge variant="warning" className="max-w-full truncate">📁 {s.group}</Badge>}
                   {s.platform && <Badge variant="info">{s.platform}</Badge>}
                   <span className="text-[10px] text-gray-400 ml-auto">{s.history_count} msgs</span>
                 </div>

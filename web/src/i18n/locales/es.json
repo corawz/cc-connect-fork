@@ -108,6 +108,8 @@
     "offline": "sin conexión",
     "justNow": "ahora",
     "allProjects": "Todos los proyectos",
+    "allGroups": "Todos los grupos",
+    "ungrouped": "Sin grupo",
     "chat": "Chat",
     "enterSession": "Abrir sesión",
     "bridgeConnected": "conectado",

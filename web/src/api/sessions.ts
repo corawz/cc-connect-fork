@@ -12,6 +12,8 @@ export interface Session {
   name: string;
   platform: string;
   agent_type: string;
+  /** Label set with the /group chat command; absent when ungrouped. */
+  group?: string;
   active: boolean;
   live: boolean;
   created_at: string;

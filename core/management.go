@@ -1205,6 +1205,9 @@ func (m *ManagementServer) handleProjectSessions(w http.ResponseWriter, r *http.
 				"updated_at":       s.UpdatedAt,
 				"last_message":     lastMsg,
 			}
+			if s.Project != "" {
+				info["group"] = s.Project
+			}
 			s.mu.Unlock()
 
 			sessionKey := idToKey[s.ID]
@@ -1310,6 +1313,9 @@ func (m *ManagementServer) handleProjectSessionDetail(w http.ResponseWriter, r *
 			"created_at":       s.CreatedAt,
 			"updated_at":       s.UpdatedAt,
 			"history":          histJSON,
+		}
+		if s.Project != "" {
+			data["group"] = s.Project
 		}
 		s.mu.Unlock()
 
