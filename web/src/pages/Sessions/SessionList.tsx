@@ -12,10 +12,10 @@ interface FlatSession extends Session {
   _project: string;
 }
 
-// Select value for sessions without a /group label. Group labels come from
-// chat input, so use a value a label cannot be (labels are never empty).
+// Select values that can never be a /group label: labels are never empty
+// and the engine strips '*' from them.
 const UNGROUPED = '';
-const ALL_GROUPS = '\u0000all';
+const ALL_GROUPS = '*';
 
 function timeAgo(iso: string, t: (k: string) => string): string {
   if (!iso) return '';
@@ -79,10 +79,17 @@ export default function SessionList() {
     [inProject],
   );
 
+  // A refresh can remove the picked group (relabeled or deleted sessions);
+  // fall back to all groups instead of filtering to an empty list.
+  const activeGroup =
+    selectedGroup === ALL_GROUPS || selectedGroup === UNGROUPED || groups.includes(selectedGroup)
+      ? selectedGroup
+      : ALL_GROUPS;
+
   const filtered = useMemo<FlatSession[]>(() => {
-    if (selectedGroup === ALL_GROUPS) return inProject;
-    return inProject.filter((s) => (s.group || UNGROUPED) === selectedGroup);
-  }, [inProject, selectedGroup]);
+    if (activeGroup === ALL_GROUPS) return inProject;
+    return inProject.filter((s) => (s.group || UNGROUPED) === activeGroup);
+  }, [inProject, activeGroup]);
 
   if (loading && allData.length === 0) {
     return <div className="flex items-center justify-center h-64 text-gray-400 animate-pulse">Loading...</div>;
@@ -108,7 +115,7 @@ export default function SessionList() {
         </select>
         {groups.length > 0 && (
           <select
-            value={selectedGroup}
+            value={activeGroup}
             onChange={(e) => setSelectedGroup(e.target.value)}
             className="px-3 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-accent/50"
           >
