@@ -108,6 +108,8 @@
     "offline": "オフライン",
     "justNow": "たった今",
     "allProjects": "すべてのプロジェクト",
+    "allGroups": "すべてのグループ",
+    "ungrouped": "グループなし",
     "chat": "チャット",
     "enterSession": "セッションを開く",
     "bridgeConnected": "接続済み",

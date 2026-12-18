@@ -3229,3 +3229,44 @@ func TestMgmt_ProjectWorkspaces_BindRejectsPathOutsideBaseDir(t *testing.T) {
 		t.Fatalf("error = %q, want escapes base_dir", r.Error)
 	}
 }
+
+func TestMgmt_SessionGroupInListAndDetail(t *testing.T) {
+	_, ts, e := testManagementServer(t, "tok")
+	grouped := e.sessions.NewSession("user1", "grouped")
+	e.sessions.SetActiveSessionProject("user1", "backend")
+	plain := e.sessions.NewSession("user2", "plain")
+
+	r := mgmtGet(t, ts.URL+"/api/v1/projects/test-project/sessions", "tok")
+	if !r.OK {
+		t.Fatalf("sessions list failed: %s", r.Error)
+	}
+	var list struct {
+		Sessions []map[string]any `json:"sessions"`
+	}
+	if err := json.Unmarshal(r.Data, &list); err != nil {
+		t.Fatal(err)
+	}
+	seen := 0
+	for _, s := range list.Sessions {
+		switch s["id"] {
+		case grouped.ID:
+			seen++
+			if s["group"] != "backend" {
+				t.Errorf("grouped session group = %v, want backend", s["group"])
+			}
+		case plain.ID:
+			seen++
+			if _, ok := s["group"]; ok {
+				t.Errorf("ungrouped session should omit group, got %v", s["group"])
+			}
+		}
+	}
+	if seen != 2 {
+		t.Fatalf("list returned %d of the 2 test sessions: %s", seen, r.Data)
+	}
+
+	r = mgmtGet(t, ts.URL+"/api/v1/projects/test-project/sessions/"+grouped.ID, "tok")
+	if !r.OK || !strings.Contains(string(r.Data), `"group":"backend"`) {
+		t.Fatalf("detail missing group: ok=%v %s", r.OK, r.Data)
+	}
+}
